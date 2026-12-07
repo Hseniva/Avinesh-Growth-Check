@@ -200,6 +200,14 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .blk .acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .ph-box{border:1.5px dashed var(--line);border-radius:12px;padding:12px 14px;font-size:14px;color:var(--mut);background:#fff}
 .res{list-style:none;margin:0 0 12px}
+.vids{display:grid;gap:8px;margin:6px 0 4px}
+.vid{border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden}
+.vid>button{all:unset;box-sizing:border-box;width:100%;display:flex;gap:12px;align-items:center;padding:11px 14px;cursor:pointer;font-size:14px;color:var(--ink)}
+.vid>button:hover{background:var(--lav)}
+.vid .vn{flex:none;width:30px;height:30px;border-radius:50%;background:var(--lav);color:var(--b2);display:grid;place-items:center;font-weight:800;font-size:13px}
+.vid.on .vn{background:var(--b2);color:#fff}
+.vid .vt{flex:1;font-weight:600}.vid .vd{font-size:12px;color:var(--mut);font-weight:600}
+.vid .fr{position:relative;aspect-ratio:16/9;background:#000}.vid .fr iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .res li{font-size:14px;margin:4px 0}
 .ex{border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px;background:#fff}
 .ex.ok{border-color:#c7ecd4;background:#fbfefc}
@@ -383,6 +391,18 @@ function cacheGet(k) { try { return JSON.parse(sessionStorage.getItem(k) || 'nul
 function cacheSet(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 function cacheClear() { try { Object.keys(sessionStorage).forEach(function (k) { if (k.indexOf('dmm_') === 0 && k !== 'dmm_open') sessionStorage.removeItem(k); }); } catch (e) {} }
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function ytId(u) { var m = String(u || '').match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/); return m ? m[1] : ''; }
+function splitVideos(res) { var v = [], o = []; (res || []).forEach(function (r) { if (ytId(r.url)) v.push(r); else o.push(r); }); return { v: v, o: o }; }
+function playVid(k, id) {
+  var box = document.getElementById(k); if (!box) return;
+  var on = box.classList.contains('on');
+  Array.prototype.forEach.call(document.querySelectorAll('.vid.on'), function (el) { el.classList.remove('on'); var f = el.querySelector('.fr'); if (f) f.remove(); });
+  if (on) return;
+  box.classList.add('on');
+  var f = document.createElement('div'); f.className = 'fr';
+  f.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + id + '?autoplay=1&rel=0&modestbranding=1" title="Recorded lesson" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>';
+  box.appendChild(f);
+}
 function linkify(s) { return esc(s).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>'); }
 function openJoin() {
   var m = document.getElementById('joinModal'); m.classList.add('open'); document.body.style.overflow = 'hidden';
@@ -743,6 +763,15 @@ function moduleHTML(p, m) {
   h += '<div class="mod-b">';
   if (m.description) h += '<p class="mod-desc">' + esc(m.description) + '</p>';
   if (!m.hasContent) h += '<div class="ph-box" style="margin-top:14px">The presentation, notes, exercises and quiz for this module are being prepared and will appear here.</div>';
+  var sv = splitVideos(m.resources);
+  if (sv.v.length) {
+    h += '<div class="blk"><span class="l">▶</span><div><h5>Recorded lessons <small>' + sv.v.length + ' video' + (sv.v.length > 1 ? 's' : '') + ' · watch anytime</small></h5><p class="d">Replays of the live session, cut into short lessons. Click a lesson to play it.</p><div class="vids">';
+    sv.v.forEach(function (r, i) {
+      var parts = String(r.label).split(' · '), vk = ('v-' + m.id + '-' + i).replace(/\W/g, '_');
+      h += '<div class="vid" id="' + vk + '"><button onclick="playVid(\'' + vk + '\',\'' + ytId(r.url) + '\')"><span class="vn">' + (i + 1) + '</span><span class="vt">' + esc(parts[0]) + '</span>' + (parts[1] ? '<span class="vd">' + esc(parts[1]) + '</span>' : '') + '</button></div>';
+    });
+    h += '</div></div></div>';
+  }
   if (m.ppt) {
     h += '<div class="blk ' + (m.ppt.done ? 'ok' : '') + '"><span class="l">' + (m.ppt.done ? '✓' : 'A') + '</span><div><h5>Presentation ' + share('ppt') + '</h5><p class="d">Go through the slides for this module.</p><div class="acts">' +
          '<a class="btn btn-soft btn-sm" href="' + esc(m.ppt.url) + '" target="_blank" rel="noopener" onclick="pptOpened(\'' + mid + '\')">Open presentation ' + ICON_EXT + '</a>' +
@@ -751,7 +780,7 @@ function moduleHTML(p, m) {
   if (m.notes) {
     h += '<div class="blk ' + (m.notes.done ? 'ok' : '') + '"><span class="l">' + (m.notes.done ? '✓' : 'B') + '</span><div><h5>Reading notes ' + share('notes') + '</h5>' +
          (m.notes.text ? '<p class="d">' + linkify(m.notes.text).replace(/\n/g, '<br>') + '</p>' : '') +
-         (m.resources && m.resources.length ? '<ul class="res">' + m.resources.map(function (r) { return '<li>📎 <a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.label) + '</a></li>'; }).join('') + '</ul>' : '') +
+         (sv.o.length ? '<ul class="res">' + sv.o.map(function (r) { return '<li>📎 <a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.label) + '</a></li>'; }).join('') + '</ul>' : '') +
          '<div class="acts">' + (m.notes.url ? '<a class="btn btn-soft btn-sm" href="' + esc(m.notes.url) + '" target="_blank" rel="noopener">Open reading notes ' + ICON_EXT + '</a>' : '') +
          (m.notes.done ? '<span class="tag ok">Read</span>' : '<button class="btn btn-grad btn-sm" onclick="markItem(\'' + mid + '\',\'notes\',this)">I\'ve read the notes</button>') + '</div></div></div>';
   } else if (m.hasContent) h += '<div class="blk na"><span class="l">B</span><div><h5>Reading notes</h5><div class="ph-box">Reading notes will be added here soon.</div></div></div>';
