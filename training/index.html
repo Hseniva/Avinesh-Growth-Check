@@ -246,6 +246,11 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
 /* ===== courses (catalogue + my courses) ===== */
 .cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px}
 .ccard{background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;text-align:left;padding:0;transition:transform .2s,box-shadow .2s}
+.ccard.locked{text-decoration:none;color:inherit}
+.ccard.locked .img{filter:grayscale(.65);opacity:.75}
+.ccard .img .tag2.lk2{display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+.ccard .img .tag2.lk2 svg{width:14px;height:14px}
+.lk-h{font-size:20px;margin:36px 0 10px;color:var(--ink)}
 .ccard:hover{transform:translateY(-3px);box-shadow:0 14px 32px rgba(27,33,64,.1)}
 .ccard .img{aspect-ratio:16/8;background:var(--grad);position:relative;overflow:hidden}
 .ccard .img img{width:100%;height:100%;object-fit:cover;display:block}
@@ -545,8 +550,8 @@ function renderWelcome(info) {
     '<section class="free"><div class="wrap free-grid">' +
       '<div><span class="eyebrow"><i></i>Free course · in French</span>' +
         '<h2>Marketing digital &amp; IA : les bases</h2>' +
-        '<p>Start from zero with short video lessons (5 to 8 minutes), examples from Mauritius and a small exercise each time. A new lesson every Monday. Create a free account to watch the lessons, save your progress and take the quizzes.</p>' +
-        '<button class="btn btn-grad" type="button" onclick="goEnrol(\'enrol\')">Create my free account</button>' +
+        '<p>Start from zero with short video lessons (5 to 8 minutes), examples from Mauritius and a small exercise each time. A new lesson every Monday. Create your free account on avineshbundhoo.com, then log in here to watch the lessons, save your progress and take the quizzes.</p>' +
+        '<a class="btn btn-grad" href="https://avineshbundhoo.com/digital-marketing-training">Create my free account</a>' +
       '</div>' +
       '<ol class="free-list">' +
         ['Bienvenue : comment se passe le cours', 'Le marketing, c\'est quoi au juste ?', 'Les 4 questions à se poser avant de vendre', 'À qui je vends ?', 'Comment on faisait connaître un produit avant Internet', 'Pourquoi le digital a tout changé', 'Le digital à Maurice, en chiffres', 'Le parcours client', 'Où trouver vos clients en ligne', 'Payer, publier ou faire parler de soi'].map(function (t, i) { return '<li><span>' + (i === 0 ? 'Module 0' : 'Leçon ' + i) + '</span>' + esc(t) + '</li>'; }).join('') +
@@ -575,7 +580,7 @@ function setMode(mode) {
   $('lgPw').placeholder = enrol ? 'At least 8 characters' : 'Your password';
   $('lgEmail').readOnly = false;
   $('lgBtn').textContent = enrol ? 'Create my free account' : 'Log in to my courses';
-  $('lgAlt').innerHTML = enrol ? 'Already a student? <a href="#login" onclick="setMode(\'login\');return false">Log in</a>' : 'First time logging in? Enter your email and press the button to create your password.<br>New here? <a href="#free" onclick="goEnrol(\'enrol\');return false">Create a free account</a> for the free course, or <a href="https://avineshbundhoo.com/digital-marketing-training">choose a course</a>.';
+  $('lgAlt').innerHTML = enrol ? 'Already a student? <a href="#login" onclick="setMode(\'login\');return false">Log in</a>' : 'First time logging in? Enter your email and press the button to create your password.<br>New here? <a href="https://avineshbundhoo.com/digital-marketing-training">Create your free account</a> to get the free course.';
 }
 function goEnrol(mode) {
   if (DMM.session()) { location.hash = '#/courses'; return; }
@@ -634,20 +639,36 @@ function doLogin(ev) {
 function loadMyCourses() {
   var cached = cacheGet('dmm_my');
   if (cached) { MY = cached; renderMyCourses(true); } else loading('Loading your courses…');
-  DMM.api('myCourses').then(function (r) {
+  Promise.all([DMM.api('myCourses'), CATALOG ? Promise.resolve({ ok: true, courses: CATALOG }) : DMM.api('catalog')]).then(function (rs) {
+    var r = rs[0];
+    if (rs[1] && rs[1].ok) CATALOG = rs[1].courses || [];
     if (!r.ok) { if (!cached || r.authError) handleErr(r, loadMyCourses); else toast(r.error); return; }
-    MY = r; cacheSet('dmm_my', r);
+    r.locked = lockedCourses(r.courses); MY = r; cacheSet('dmm_my', r);
     var ss = DMM.session(); if (ss && !!ss.admin !== !!r.admin) { ss.admin = !!r.admin; DMM.setSession(ss); }
     if (/^#\/c\//.test(location.hash)) return;   /* user already moved to a course */
     renderMyCourses(false);
   });
 }
+function lockedCourses(mine) {
+  var have = {}; (mine || []).forEach(function (c) { have[c.id] = true; });
+  return (CATALOG || []).filter(function (c) { return !have[c.id]; });
+}
+function lockedCard(c) {
+  var img = c.image_url ? '<img src="' + esc(c.image_url) + '" alt="" loading="lazy">' : '';
+  var meta = [c.duration, c.format].filter(Boolean);
+  return '<a class="ccard locked" href="https://avineshbundhoo.com/digital-marketing-training"><div class="img">' + img + '<span class="tag2 lk2">' + ICON_LOCK + ' Locked</span></div><div class="bd">' +
+    (c.subtitle ? '<span class="st">' + esc(c.subtitle) + '</span>' : '') + '<h3>' + esc(c.title) + '</h3>' + (c.description ? '<p>' + esc(c.description) + '</p>' : '') +
+    (meta.length ? '<div class="meta2">' + meta.map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</div>' : '') +
+    '<div class="ft"><span class="muted" style="font-size:13px">Enrol to unlock this course</span><span style="color:var(--b1);font-weight:700">&rarr;</span></div></div></a>';
+}
 function renderMyCourses(fromCache) {
   var isTrainer = MY.role === 'trainer';
-  if (!isTrainer && MY.courses.length === 1) { location.replace('#/c/' + encodeURIComponent(MY.courses[0].id)); return; }
+  var locked = isTrainer ? [] : (MY.locked || lockedCourses(MY.courses));
+  if (!isTrainer && MY.courses.length === 1 && !locked.length) { location.replace('#/c/' + encodeURIComponent(MY.courses[0].id)); return; }
   var h = '<div class="wrap dash"><div class="page-h"><div><h1>' + (isTrainer ? 'Courses' : 'My courses') + '</h1><p>' + (isTrainer ? 'Open a course to see the learning view or your students\' progress.' : 'Welcome back, ' + esc(first(MY.name)) + '. Choose a course to continue.') + '</p></div>' + (isTrainer ? '<a class="btn btn-grad" href="/admin">' + (isAdminUser() ? 'Admin: add material &amp; students' : 'Trainer area: add material &amp; students') + '</a>' : '') + '</div>';
   if (!MY.courses.length) h += '<div class="card empty">Welcome! Your account is ready. Your courses will appear here as soon as your enrolment is confirmed. Questions? Email <a href="mailto:mauritius@oreegami.com">mauritius@oreegami.com</a>.</div>';
   else h += '<div class="cgrid">' + MY.courses.map(function (c) { return courseCard(c, { progress: true, onclick: 'location.hash=\'#/c/' + encodeURIComponent(c.id) + '\'' }); }).join('') + '</div>';
+  if (locked.length) h += '<h2 class="lk-h">More courses</h2><p class="muted" style="margin:-4px 0 18px">These courses open once you are enrolled.</p><div class="cgrid">' + locked.map(lockedCard).join('') + '</div>';
   app.innerHTML = h + '</div>';
 }
 
