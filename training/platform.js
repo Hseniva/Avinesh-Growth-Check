@@ -1,3 +1,11 @@
+/* One address for everyone: send the Render default address to learn.avineshbundhoo.com
+   (logins are remembered per address). */
+(function () {
+  if (/\.onrender\.com$/i.test(location.hostname)) {
+    location.replace('https://learn.avineshbundhoo.com' + location.pathname + location.search + location.hash);
+  }
+})();
+
 /* Shared login + API helper for the DMM learning platform.
    Set API_URL to the Apps Script web app URL (ends with /exec). */
 (function () {

@@ -46,6 +46,15 @@ button{font:inherit;cursor:pointer}
 .hero::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,rgba(248,249,253,.98) 0%,rgba(248,249,253,.96) 46%,rgba(248,249,253,.72) 60%,rgba(248,249,253,.18) 100%)}
 .hero>.wrap{position:relative;z-index:1;width:100%}
 .hero-cap{position:absolute;right:24px;bottom:20px;z-index:1;background:rgba(255,255,255,.92);color:var(--ink);font-size:13px;font-weight:600;padding:7px 12px;border-radius:999px;box-shadow:0 4px 14px rgba(27,33,64,.12)}
+.free{padding:56px 0;background:#fff;border-top:1px solid var(--line)}
+.free-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start}
+.free h2{font-size:28px;line-height:1.2;margin:12px 0}
+.free p{color:var(--mut);margin:0 0 22px;line-height:1.6}
+.free-list{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.free-list li{display:flex;gap:14px;align-items:baseline;padding:11px 16px;border-top:1px solid var(--line);font-size:15px}
+.free-list li:first-child{border-top:0}
+.free-list li span{flex:0 0 76px;font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+@media (max-width:820px){.free-grid{grid-template-columns:1fr;gap:24px}.free{padding:40px 0}}
 .hero-cap i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--grad);margin-right:7px;vertical-align:1px}
 .hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
 .eyebrow{display:inline-flex;align-items:center;gap:8px;background:var(--lav);color:var(--b2);font-weight:600;font-size:13px;padding:6px 12px;border-radius:999px}
@@ -434,7 +443,7 @@ function sendJoin(ev) {
   }).catch(function () { b.disabled = false; b.textContent = 'Send my details'; box.textContent = 'Connection problem. Please try again.'; box.classList.remove('hidden'); });
   return false;
 }
-if (location.hash === '#join' || location.hash === '#enrol') setTimeout(goEnrol, 300);
+if (location.hash === '#join' || location.hash === '#enrol' || location.hash === '#free') setTimeout(goEnrol, 300);
 function toast(m) { var t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function () { t.classList.remove('show'); }, 2600); }
 function first(n) { return String(n || '').split(' ')[0]; }
 function safeNext() { var n = new URLSearchParams(location.search).get('next') || ''; return /^\/(?!\/)[A-Za-z0-9\-_/?=&.%]*$/.test(n) ? n : ''; }
@@ -533,9 +542,19 @@ function renderWelcome(info) {
         '<p class="alt" id="lgAlt"></p>' +
       '</form></div>' +
     '</div>' + heroCap + '</section>' +
+    '<section class="free"><div class="wrap free-grid">' +
+      '<div><span class="eyebrow"><i></i>Free course · in French</span>' +
+        '<h2>Marketing digital &amp; IA : les bases</h2>' +
+        '<p>Start from zero with short video lessons (5 to 8 minutes), examples from Mauritius and a small exercise each time. A new lesson every Monday. Create a free account to watch the lessons, save your progress and take the quizzes.</p>' +
+        '<button class="btn btn-grad" type="button" onclick="goEnrol(\'enrol\')">Create my free account</button>' +
+      '</div>' +
+      '<ol class="free-list">' +
+        ['Bienvenue : comment se passe le cours', 'Le marketing, c\'est quoi au juste ?', 'Les 4 questions à se poser avant de vendre', 'À qui je vends ?', 'Comment on faisait connaître un produit avant Internet', 'Pourquoi le digital a tout changé', 'Le digital à Maurice, en chiffres', 'Le parcours client', 'Où trouver vos clients en ligne', 'Payer, publier ou faire parler de soi'].map(function (t, i) { return '<li><span>' + (i === 0 ? 'Module 0' : 'Leçon ' + i) + '</span>' + esc(t) + '</li>'; }).join('') +
+      '</ol>' +
+    '</div></section>' +
     '';
   document.getElementById('loginForm').onsubmit = doLogin;
-  setMode('login');
+  setMode(/^#(free|enrol|join)$/.test(location.hash) ? 'enrol' : 'login');
   renderCatalog();
   if (!DMM.configured()) { showErr('The student platform is being set up. Please check back shortly.'); return; }
 
@@ -546,8 +565,8 @@ function setMode(mode) {
   var enrol = mode === 'enrol', $ = function (id) { return document.getElementById(id); };
   if (!$('loginForm')) return;
   showErr('');
-  $('lgTitle').textContent = enrol ? 'Enrol' : 'Student login';
-  $('lgSub').textContent = enrol ? 'Create your student account to access your courses, materials, exercises and quizzes.' : 'Already a student? Enter the email and password you enrolled with to go to your courses.';
+  $('lgTitle').textContent = enrol ? 'Create your free account' : 'Student login';
+  $('lgSub').textContent = enrol ? 'Get instant access to the free course « Marketing digital & IA : les bases ». It takes 30 seconds.' : 'Already a student? Enter the email and password you enrolled with to go to your courses.';
   $('rgNameWrap').classList.toggle('hidden', !enrol);
   $('rgPhoneWrap').classList.toggle('hidden', !enrol);
   $('lgPw2Wrap').classList.toggle('hidden', !enrol);
@@ -555,8 +574,8 @@ function setMode(mode) {
   $('lgPw').setAttribute('autocomplete', enrol ? 'new-password' : 'current-password');
   $('lgPw').placeholder = enrol ? 'At least 8 characters' : 'Your password';
   $('lgEmail').readOnly = false;
-  $('lgBtn').textContent = enrol ? 'Enrol' : 'Log in to my courses';
-  $('lgAlt').innerHTML = enrol ? 'Already a student? <a href="#login" onclick="setMode(\'login\');return false">Log in</a>' : 'First time logging in? Enter your email and press the button to create your password.<br>Not enrolled yet? <a href="https://avineshbundhoo.com/digital-marketing-training">Choose a course and enrol here</a>';
+  $('lgBtn').textContent = enrol ? 'Create my free account' : 'Log in to my courses';
+  $('lgAlt').innerHTML = enrol ? 'Already a student? <a href="#login" onclick="setMode(\'login\');return false">Log in</a>' : 'First time logging in? Enter your email and press the button to create your password.<br>New here? <a href="#free" onclick="goEnrol(\'enrol\');return false">Create a free account</a> for the free course, or <a href="https://avineshbundhoo.com/digital-marketing-training">choose a course</a>.';
 }
 function goEnrol(mode) {
   if (DMM.session()) { location.hash = '#/courses'; return; }
@@ -765,7 +784,7 @@ function moduleHTML(p, m) {
   if (!m.hasContent) h += '<div class="ph-box" style="margin-top:14px">The presentation, notes, exercises and quiz for this module are being prepared and will appear here.</div>';
   var sv = splitVideos(m.resources);
   if (sv.v.length) {
-    h += '<div class="blk"><span class="l">▶</span><div><h5>Recorded lessons <small>' + sv.v.length + ' video' + (sv.v.length > 1 ? 's' : '') + ' · watch anytime</small></h5><p class="d">Replays of the live session, cut into short lessons. Click a lesson to play it.</p><div class="vids">';
+    h += '<div class="blk"><span class="l">▶</span><div><h5>Recorded lessons <small>' + sv.v.length + ' video' + (sv.v.length > 1 ? 's' : '') + ' · watch anytime</small></h5><p class="d">' + (D.course.id === 'MDIA' ? 'Regardez les leçons dans l\'ordre. Cliquez sur une leçon pour la lancer.' : 'Replays of the live session, cut into short lessons. Click a lesson to play it.') + '</p><div class="vids">';
     sv.v.forEach(function (r, i) {
       var parts = String(r.label).split(' · '), vk = ('v-' + m.id + '-' + i).replace(/\W/g, '_');
       h += '<div class="vid" id="' + vk + '"><button onclick="playVid(\'' + vk + '\',\'' + ytId(r.url) + '\')"><span class="vn">' + (i + 1) + '</span><span class="vt">' + esc(parts[0]) + '</span>' + (parts[1] ? '<span class="vd">' + esc(parts[1]) + '</span>' : '') + '</button></div>';
@@ -776,14 +795,14 @@ function moduleHTML(p, m) {
     h += '<div class="blk ' + (m.ppt.done ? 'ok' : '') + '"><span class="l">' + (m.ppt.done ? '✓' : 'A') + '</span><div><h5>Presentation ' + share('ppt') + '</h5><p class="d">Go through the slides for this module.</p><div class="acts">' +
          '<a class="btn btn-soft btn-sm" href="' + esc(m.ppt.url) + '" target="_blank" rel="noopener" onclick="pptOpened(\'' + mid + '\')">Open presentation ' + ICON_EXT + '</a>' +
          (m.ppt.done ? '<span class="tag ok">Reviewed</span>' : '<button class="btn btn-grad btn-sm" id="ppt-' + mid + '" ' + (OPENED_PPT[m.id] ? '' : 'disabled title="Open the presentation first"') + ' onclick="markItem(\'' + mid + '\',\'ppt\',this)">I\'ve reviewed the presentation</button>') + '</div></div></div>';
-  } else if (m.hasContent) h += '<div class="blk na"><span class="l">A</span><div><h5>Presentation</h5><div class="ph-box">The presentation link will be added here soon.</div></div></div>';
+  } else if (m.hasContent && w.ppt) h += '<div class="blk na"><span class="l">A</span><div><h5>Presentation</h5><div class="ph-box">The presentation link will be added here soon.</div></div></div>';
   if (m.notes) {
     h += '<div class="blk ' + (m.notes.done ? 'ok' : '') + '"><span class="l">' + (m.notes.done ? '✓' : 'B') + '</span><div><h5>Reading notes ' + share('notes') + '</h5>' +
          (m.notes.text ? '<p class="d">' + linkify(m.notes.text).replace(/\n/g, '<br>') + '</p>' : '') +
          (sv.o.length ? '<ul class="res">' + sv.o.map(function (r) { return '<li>📎 <a href="' + esc(r.url) + '" target="_blank" rel="noopener">' + esc(r.label) + '</a></li>'; }).join('') + '</ul>' : '') +
          '<div class="acts">' + (m.notes.url ? '<a class="btn btn-soft btn-sm" href="' + esc(m.notes.url) + '" target="_blank" rel="noopener">Open reading notes ' + ICON_EXT + '</a>' : '') +
          (m.notes.done ? '<span class="tag ok">Read</span>' : '<button class="btn btn-grad btn-sm" onclick="markItem(\'' + mid + '\',\'notes\',this)">I\'ve read the notes</button>') + '</div></div></div>';
-  } else if (m.hasContent) h += '<div class="blk na"><span class="l">B</span><div><h5>Reading notes</h5><div class="ph-box">Reading notes will be added here soon.</div></div></div>';
+  } else if (m.hasContent && w.notes) h += '<div class="blk na"><span class="l">B</span><div><h5>Reading notes</h5><div class="ph-box">Reading notes will be added here soon.</div></div></div>';
   if (m.exercises && m.exercises.length) {
     var doneN = m.exercises.filter(function (e) { return e.done; }).length, all = doneN === m.exercises.length;
     h += '<div class="blk ' + (all ? 'ok' : '') + '"><span class="l">' + (all ? '✓' : 'C') + '</span><div><h5>Exercises & activities ' + share('exercises') + '</h5><p class="d">' + doneN + ' of ' + m.exercises.length + ' submitted. Write your answer or paste a link to your work (Google Doc, Sheet, Drive folder…).</p>';
@@ -803,13 +822,13 @@ function moduleHTML(p, m) {
       h += '</div>';
     });
     h += '</div></div>';
-  } else if (m.hasContent) h += '<div class="blk na"><span class="l">C</span><div><h5>Exercises & activities</h5><div class="ph-box">Exercises will be added here soon.</div></div></div>';
+  } else if (m.hasContent && w.exercises) h += '<div class="blk na"><span class="l">C</span><div><h5>Exercises & activities</h5><div class="ph-box">Exercises will be added here soon.</div></div></div>';
   if (m.quiz) {
     var q = m.quiz, left = q.max_attempts ? Math.max(0, q.max_attempts - q.attempts) : null;
     h += '<div class="blk ' + (q.passed ? 'ok' : '') + '"><span class="l">' + (q.passed ? '✓' : 'D') + '</span><div><h5>Revision quiz ' + share('quiz') + '</h5><p class="d">' + q.questions + ' questions to revise this module. Pass mark: ' + q.pass_mark + '%.</p>' +
          '<div class="qstats"><span class="qstat">Attempts: <strong>' + q.attempts + (q.max_attempts ? ' / ' + q.max_attempts : '') + '</strong></span><span class="qstat">Best score: <strong>' + (q.attempts ? q.best + '%' : '–') + '</strong></span><span class="qstat">Status: <strong>' + (q.passed ? 'Passed ✓' : q.attempts ? 'Not passed yet' : 'Not started') + '</strong></span></div>' +
          '<div class="acts">' + (left === 0 && !q.passed ? '<span class="tag todo">No attempts left: contact your trainer</span>' : '<a class="btn ' + (q.passed ? 'btn-soft' : 'btn-grad') + ' btn-sm" href="' + esc(q.url) + '">' + (q.passed ? 'Retake the quiz' : q.attempts ? 'Try again' : 'Start the quiz') + ' →</a>') + '</div></div></div>';
-  } else if (m.hasContent) h += '<div class="blk na"><span class="l">D</span><div><h5>Revision quiz</h5><div class="ph-box">The revision quiz will be added here soon.</div></div></div>';
+  } else if (m.hasContent && w.quiz) h += '<div class="blk na"><span class="l">D</span><div><h5>Revision quiz</h5><div class="ph-box">The revision quiz will be added here soon.</div></div></div>';
   return h + '</div></div>';
 }
 
