@@ -550,8 +550,8 @@ function renderWelcome(info) {
     '<section class="free"><div class="wrap free-grid">' +
       '<div><span class="eyebrow"><i></i>Free course · in French</span>' +
         '<h2>Marketing digital &amp; IA : les bases</h2>' +
-        '<p>Start from zero with short video lessons (5 to 8 minutes), examples from Mauritius and a small exercise each time. A new lesson every Monday. Create your free account on avineshbundhoo.com, then log in here to watch the lessons, save your progress and take the quizzes.</p>' +
-        '<a class="btn btn-grad" href="https://avineshbundhoo.com/digital-marketing-training">Create my free account</a>' +
+        '<p>Start from zero with short video lessons (5 to 8 minutes), examples from Mauritius and a small exercise each time. A new lesson every Monday. Create your free account on the course page, then log in here to watch the lessons, save your progress and take the quizzes.</p>' +
+        '<a class="btn btn-grad" href="https://avineshbundhoo.com/digital-marketing-training/introduction-to-digital-marketing/#enrol">Create my free account</a>' +
       '</div>' +
       '<ol class="free-list">' +
         ['Bienvenue : comment se passe le cours', 'Le marketing, c\'est quoi au juste ?', 'Les 4 questions à se poser avant de vendre', 'À qui je vends ?', 'Comment on faisait connaître un produit avant Internet', 'Pourquoi le digital a tout changé', 'Le digital à Maurice, en chiffres', 'Le parcours client', 'Où trouver vos clients en ligne', 'Payer, publier ou faire parler de soi'].map(function (t, i) { return '<li><span>' + (i === 0 ? 'Module 0' : 'Leçon ' + i) + '</span>' + esc(t) + '</li>'; }).join('') +
@@ -580,7 +580,7 @@ function setMode(mode) {
   $('lgPw').placeholder = enrol ? 'At least 8 characters' : 'Your password';
   $('lgEmail').readOnly = false;
   $('lgBtn').textContent = enrol ? 'Create my free account' : 'Log in to my courses';
-  $('lgAlt').innerHTML = enrol ? 'Already a student? <a href="#login" onclick="setMode(\'login\');return false">Log in</a>' : 'First time logging in? Enter your email and press the button to create your password.<br>New here? <a href="https://avineshbundhoo.com/digital-marketing-training">Create your free account</a> to get the free course.';
+  $('lgAlt').innerHTML = enrol ? 'Already a student? <a href="#login" onclick="setMode(\'login\');return false">Log in</a>' : 'First time logging in? Enter your email and press the button to create your password.<br>New here? <a href="https://avineshbundhoo.com/digital-marketing-training/introduction-to-digital-marketing/#enrol">Create your free account</a> to get the free course.';
 }
 function goEnrol(mode) {
   if (DMM.session()) { location.hash = '#/courses'; return; }
