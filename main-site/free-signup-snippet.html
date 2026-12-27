@@ -1,0 +1,71 @@
+<!-- Free course sign-up (added 27 Dec 2026) -->
+<section class="ab-free" id="free-course">
+  <div class="ab-free-in">
+    <div class="ab-free-copy">
+      <span class="ab-free-tag">Free course · in French</span>
+      <h2>Marketing digital &amp; IA : les bases</h2>
+      <p>Start from zero with short video lessons, examples from Mauritius and a small exercise each time. A new lesson every Monday. Create your free account, then log in to the learning platform to watch the lessons, save your progress and see every course in the programme.</p>
+      <ol class="ab-free-list">
+        <li>Module 0 · Bienvenue : comment se passe le cours</li>
+        <li>Partie 1 · C'est quoi le marketing ? (Leçons 1 à 4)</li>
+        <li>Partie 2 · Ce qu'Internet a changé (Leçons 5 à 9)</li>
+      </ol>
+    </div>
+    <form class="ab-free-form" id="abFreeForm" novalidate>
+      <h3>Create your free account</h3>
+      <label>Full name<input name="name" required autocomplete="name"></label>
+      <label>Email<input name="email" type="email" required autocomplete="email"></label>
+      <label>Phone (optional)<input name="phone" type="tel" autocomplete="tel"></label>
+      <label>Choose a password<input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+      <input name="website" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
+      <button type="submit">Create my free account</button>
+      <p class="ab-free-msg" id="abFreeMsg" role="status"></p>
+      <p class="ab-free-alt">Already have an account? <a href="https://learn.avineshbundhoo.com/">Log in</a></p>
+    </form>
+  </div>
+</section>
+<style>
+.ab-free{padding:64px 20px;background:#f6f7fb}
+.ab-free-in{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:start}
+.ab-free-tag{display:inline-block;font-size:13px;font-weight:700;color:#4b5bd6;background:#eef0ff;padding:5px 12px;border-radius:999px}
+.ab-free h2{font-size:32px;margin:14px 0 12px;line-height:1.2}
+.ab-free-copy p{color:#55607a;line-height:1.6}
+.ab-free-list{margin:18px 0 0;padding-left:20px;color:#1b2140;line-height:1.9}
+.ab-free-form{background:#fff;border:1px solid #e4e7f0;border-radius:16px;padding:26px;box-shadow:0 10px 30px rgba(27,33,64,.07);position:relative}
+.ab-free-form h3{margin:0 0 14px;font-size:20px}
+.ab-free-form label{display:block;font-size:14px;font-weight:600;color:#1b2140;margin-bottom:12px}
+.ab-free-form input{display:block;width:100%;margin-top:6px;padding:11px 12px;border:1px solid #d6dae6;border-radius:10px;font:inherit}
+.ab-free-form button{width:100%;margin-top:6px;padding:13px;border:0;border-radius:10px;background:linear-gradient(90deg,#4b5bd6,#8a4bd6);color:#fff;font-weight:700;font-size:16px;cursor:pointer}
+.ab-free-form button[disabled]{opacity:.6;cursor:wait}
+.ab-free-msg{min-height:20px;margin:12px 0 0;font-size:14px}
+.ab-free-msg.err{color:#c0392b}.ab-free-msg.ok{color:#1e8e5a}
+.ab-free-alt{font-size:14px;color:#55607a;margin:8px 0 0}
+@media(max-width:820px){.ab-free-in{grid-template-columns:1fr}.ab-free h2{font-size:26px}}
+</style>
+<script>
+(function () {
+  var API = 'https://script.google.com/macros/s/AKfycbwakBcTUzGsWmvGec8ROtwbkeHQTPGj7FzKDnEVkJQd8ykbyB12-d6EmjYx_9Y2_A4PVA/exec';
+  var f = document.getElementById('abFreeForm'), msg = document.getElementById('abFreeMsg');
+  if (!f) return;
+  function say(t, cls) { msg.textContent = t; msg.className = 'ab-free-msg ' + (cls || ''); }
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var el = f.elements, d = { action: 'register', name: el['name'].value.trim(), email: el['email'].value.trim(), phone: el['phone'].value.trim(), password: el['password'].value, website: el['website'].value };
+    if (!d.name || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email)) return say('Please enter your name and a valid email.', 'err');
+    if (d.password.length < 8) return say('Please choose a password of at least 8 characters.', 'err');
+    var b = f.querySelector('button'); b.disabled = true; b.textContent = 'Creating your account…'; say('');
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(d) })
+      .then(function (r) { return r.json(); })
+      .then(function (r) {
+        b.disabled = false; b.textContent = 'Create my free account';
+        if (r && r.ok) {
+          say('Your account is ready. Taking you to the learning platform to log in…', 'ok');
+          setTimeout(function () { location.href = 'https://learn.avineshbundhoo.com/#login'; }, 1800);
+        } else if (r && r.exists) {
+          say('You already have an account with this email. Please log in on the learning platform.', 'err');
+        } else say((r && r.error) || 'Something went wrong. Please try again.', 'err');
+      })
+      .catch(function () { b.disabled = false; b.textContent = 'Create my free account'; say('Connection problem. Please try again.', 'err'); });
+  });
+})();
+</script>
