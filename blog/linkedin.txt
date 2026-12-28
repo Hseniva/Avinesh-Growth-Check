@@ -1,0 +1,14 @@
+Meta may be showing a discount on your ads that you never chose to offer.
+
+Since November, advertisers have found promo codes taken from their own websites appearing on their Facebook and Instagram ads. Some even showed up on duplicated ads where promotions were switched off.
+
+Here is what I would check this week:
+
+1. In Commerce Manager, go to Settings, then Offer merchandising. Look at Detected offers, Sale events and Seasonal event names, and untick what you do not want.
+2. You can no longer switch promotions off for a single ad, so the account setting is what counts.
+3. Search your website for old banners and pop ups with codes. If a code is public, Meta may treat it as an offer.
+4. Open every ad you duplicated since early November and check its promotion setting before it runs again.
+
+A discount is a pricing decision. It should be yours, not an algorithm's.
+
+I wrote a step by step guide with a simple monthly check. Read it here: https://avineshbundhoo.com/meta-ads-detected-offers-promo-codes/
