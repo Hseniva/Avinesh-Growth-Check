@@ -166,6 +166,13 @@ footer .credit b{color:#fff;font-weight:600}
     </form>
     <p class="hint">Lost your code? Ask your trainer during the session.</p>
   </div>
+  <div class="card hidden" id="backCard">
+    <h2 id="backTitle">Welcome back</h2>
+    <p class="sub">This device is still signed in. If this is not you, sign out so you can enter your own name and code.</p>
+    <button class="btn btn-gold" id="backGo" type="button" style="width:100%">Continue</button>
+    <button class="btn btn-line" id="backOut" type="button" style="width:100%;margin-top:10px">Not me, sign out</button>
+    <div class="msg err hidden" id="backErr"></div>
+  </div>
   </div>
 </div></section>
 
@@ -219,7 +226,7 @@ footer .credit b{color:#fff;font-weight:600}
   function getName() { try { return localStorage.getItem('sk_name') || NAME; } catch (e) { return NAME; } }
   var NAME = '';
   function setName(n) { NAME = n; try { localStorage.setItem('sk_name', n); } catch (e) {} }
-  function save(a) { MEM = a; try { localStorage.setItem(KEY, JSON.stringify(a)); } catch (e) {} }
+  function save(a) { MEM = a; try { localStorage.setItem(KEY, JSON.stringify(a)); if (a && a.length) { if (!localStorage.getItem('sk_login_at')) localStorage.setItem('sk_login_at', String(Date.now())); } else localStorage.removeItem('sk_login_at'); } catch (e) {} }
   function client() { try { var c = localStorage.getItem('sk_client'); if (!c) { c = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('sk_client', c); } return c; } catch (e) { return 'anon'; } }
   function api(codes) {
     return fetch(API, { method: 'POST', body: JSON.stringify({ action: 'unlock', codes: codes, client: client(), name: getName() }) })
@@ -419,12 +426,23 @@ footer .credit b{color:#fff;font-weight:600}
   function closeViewer() { $('viewer').classList.add('hidden'); $('viewerFrame').src = 'about:blank'; document.body.style.overflow = ''; }
   $('viewerClose').addEventListener('click', closeViewer);
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeViewer(); });
-  function logout() { save([]); try { localStorage.removeItem('sk_quiz_scores'); localStorage.removeItem('sk_scen'); localStorage.removeItem('sk_pre'); localStorage.removeItem('sk_unl'); localStorage.removeItem('sk_case'); localStorage.removeItem('sk_name'); } catch (e) {} location.href = location.pathname; }
+  function logout() { save([]); try { localStorage.removeItem('sk_quiz_scores'); localStorage.removeItem('sk_scen'); localStorage.removeItem('sk_pre'); localStorage.removeItem('sk_unl'); localStorage.removeItem('sk_case'); localStorage.removeItem('sk_name'); localStorage.removeItem('sk_login_at'); } catch (e) {} location.href = location.pathname; }
   $('resetBtn').addEventListener('click', logout);
   
 
-  var saved = load();
-  if (saved.length && getName()) tryCodes(saved, $('codeErr'), null);
+  /* A saved login is never used automatically: the visitor confirms who they are, and it expires after 12 hours. */
+  var saved = load(), at = 0;
+  try { at = Number(localStorage.getItem('sk_login_at')) || 0; } catch (e) {}
+  if (saved.length && getName() && at && Date.now() - at < 12 * 3600 * 1000) {
+    $('codeCard').classList.add('hidden'); $('backCard').classList.remove('hidden');
+    $('backTitle').textContent = 'Welcome back, ' + getName().split(' ')[0];
+    $('backGo').textContent = 'Continue as ' + getName();
+    $('backGo').addEventListener('click', function () { tryCodes(saved, $('backErr'), $('backGo')); });
+    $('backOut').addEventListener('click', logout);
+  } else if (saved.length || getName()) {
+    save([]); try { ['sk_quiz_scores', 'sk_scen', 'sk_pre', 'sk_unl', 'sk_case', 'sk_name', 'sk_login_at'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+    PRE = {}; UNL = {}; SA = {}; CA = {}; SC = {};
+  }
 })();
 </script>
 </body>
